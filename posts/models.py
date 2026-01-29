@@ -31,7 +31,53 @@ class Post(models.Model):
     categories = models.ManyToManyField(Category)
     featured = models.BooleanField()
 
+    likes = models.ManyToManyField(
+        User,
+        related_name="liked_posts",
+        blank=True,
+    )
+
+    unlikes = models.ManyToManyField(
+        User,
+        related_name="unliked_posts",
+        blank=True,
+    )
+
+    def __str__(self):
+        return self.likes.count()
+    
+    def __str__(self):
+        return self.unlikes.count()
+
     def __str__(self):
         return self.title
 
 
+class Report(models.Model):
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="reports")
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    reason = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.user} - {self.post}"
+    
+
+class Kitab(models.Model):
+    title = models.CharField(max_length=50)
+    author = models.CharField(max_length=50)
+
+    def __str__(self):
+        return self.title
+    
+
+
+class Comment(models.Model):
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="comments")
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    content = models.TextField()
+    created_at = models.DateField(auto_now_add=True)
+    active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return f"{self.user.username} - {self.post.title}"

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h1>Kitablar</h1>
+
+<ul>
+    {% for kitab in kitablar %}
+    <li>
+        <strong>{{kitab.title}} - {{kitab.author}}</strong>
+    </li>
+    {% empty %}
+    <p>Kitab yoxdur</p>
+    {% endfor %}
+</ul>
+
+{% endblock %}

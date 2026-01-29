@@ -1,6 +1,6 @@
 from django.shortcuts import render
 from django.db.models import Q 
-from .models import Category, Post, Author
+from .models import Category, Post, Author, Report, Kitab, Comment
 
 def get_author(user):
     qs = Author.objects.filter(user=user)
@@ -22,9 +22,23 @@ def homepage (request):
 def post (request,slug):
     post = Post.objects.get(slug = slug)
     latest = Post.objects.order_by('-timestamp')[:3]
+    reports = post.reports.all() 
+    comments = post.comments.filter(active = True)
+    if request.method == "POST":
+        if request.user.is_authenticated:
+            content = request.POST.get("content")
+            if content:
+                Comment.objects.create(
+                    post = post,
+                    user = request.user,
+                    content = content,
+                )
     context = {
         'post': post,
         'latest': latest,
+        'reports': reports,
+        'comments': comments,
+        
     }
     return render(request, 'post.html', context)
 
@@ -62,3 +76,62 @@ def allposts(request):
         'posts': posts,
     }
     return render(request, 'all_posts.html', context)
+
+
+from django.shortcuts import get_object_or_404, redirect
+from django.contrib.auth.decorators import login_required
+
+@login_required
+
+def like_post(request, slug):
+    post = get_object_or_404(Post, slug = slug)
+
+    if request.user in post.likes.all():
+        post.likes.remove(request.user)
+
+    else:
+        post.likes.add(request.user)
+
+        if request.user in post.unlikes.all():
+            post.unlikes.remove(request.user)    
+
+    return redirect('post-detail', slug = slug)     
+
+
+@login_required
+
+def unlike_post(request, slug):
+    post = get_object_or_404(Post, slug = slug)
+
+    if request.user in post.unlikes.all():
+        post.unlikes.remove(request.user)
+
+    else:
+        post.unlikes.add(request.user)
+
+        if request.user in post.likes.all():
+            post.likes.remove(request.user)
+
+    return redirect('post-detail', slug = slug)     
+
+
+def report_post(requets, slug):
+    post = get_object_or_404(Post, slug = slug)
+
+    if not requets.user.is_authenticated:
+        return redirect('post', slug = slug)
+    if requets.method == "POST":
+        reason = requets.POST.get('reason')
+        if not Report.objects.filter(post = post, user = requets.user).exists():
+            Report.objects.create(post = post, user = requets.user, reason = reason)
+
+        return redirect('post', slug = slug)
+        
+    return redirect('post', slug = slug)
+
+
+
+def kitablar(request):
+    kitablar = Kitab.objects.all()
+
+    return render(request, 'kitablar.html', {'kitablar': kitablar})
